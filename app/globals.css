@@ -157,3 +157,6 @@ input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-siz
 .app-main article > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .btn, .app-main button { min-width: 44px; }
 .app-main button, .app-main :is(summary, select) { min-height: 44px; }
+
+.brand-lockup { display: flex; align-items: center; gap: 7px; color: var(--lilac); font-weight: 700; font-size: 15px; }
+.brand-lockup::before { content: ""; width: 25px; height: 25px; border-radius: 6px; background: url("/icons/icon-192.png?v=2") center / cover; }

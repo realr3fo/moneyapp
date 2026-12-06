@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "A daily spending tracker.",
   applicationName: "Moneyapp",
   appleWebApp: { capable: true, title: "Moneyapp", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/icon-192.png?v=2", apple: "/icons/apple-touch-icon.png?v=2" },
 };
 
 export const viewport: Viewport = {
