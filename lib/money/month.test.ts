@@ -48,3 +48,38 @@ test('full past month and zero-elapsed future month use safe denominators and de
   assert.equal(future.figures.rent, defaultMonthFigures.rent);
   assert.equal(future.remaining, '-8750.00');
 });
+
+test('outlook includes today, settled income and signed spending; floors to whole cents', () => {
+  const rows = [
+    { ...amount('2026-02-26', '50.03'), kind: 'income' as const },
+    { ...amount('2026-02-26', null), kind: 'income' as const },
+    amount('2026-02-26', '12.02'), amount('2026-02-26', '-2'),
+  ];
+  const result = summarizeMonth('2026-02', 1, '2026-02-26', rows, { income: '100', rent: '10', investments: '20', splitwise: '-10' });
+  assert.equal(result.daysRemaining, 3);
+  assert.equal(result.remaining, '100.01');
+  assert.equal(result.safePerDay, '33.33');
+  assert.equal(result.projectedEndBalance, '0.02');
+  assert.equal(result.spending, '10.02');
+  assert.equal(result.incomeEntries, '50.03');
+  assert.equal(result.totalIncome, '150.03');
+  assert.equal(result.days[25].income, '50.03');
+  assert.equal(result.days[25].total, '10.02');
+  assert.equal(result.pendingCount, 1);
+});
+
+test('outlook honors cap, deficits, closed periods and shifted future periods', () => {
+  const figures = { income: '20000', rent: '0', investments: '0', splitwise: '0' };
+  const future = summarizeMonth('2026-02', 25, '2026-02-24', [], figures);
+  assert.equal(future.daysRemaining, 28);
+  assert.equal(future.safePerDay, '400.00');
+  assert.equal(future.projectedEndBalance, '8800.00');
+  const past = summarizeMonth('2026-02', 25, '2026-03-25', [], figures);
+  assert.equal(past.daysRemaining, 0);
+  assert.equal(past.safePerDay, '0.00');
+  assert.equal(past.projectedEndBalance, '20000.00');
+  const deficit = summarizeMonth('2026-02', 25, '2026-03-24', []);
+  assert.equal(deficit.daysRemaining, 1);
+  assert.equal(deficit.safePerDay, '0.00');
+  assert.equal(deficit.projectedEndBalance, '-8750.00');
+});

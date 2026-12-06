@@ -11,7 +11,7 @@ export async function readExport(start: string, end: string, startDay = 1) {
   const { first, last, periodStart, periodEnd } = exportBounds(start, end, startDay);
   return db.transaction(async (tx) => {
     const rows = await tx.select({
-      date: entries.date, amount: entries.amount, currency: entries.currency, amount_sek: entries.amountSek,
+      kind: entries.kind, date: entries.date, amount: entries.amount, currency: entries.currency, amount_sek: entries.amountSek,
       description: entries.description, rate_status: entries.rateStatus, fx_rate: entries.fxRate,
       fx_rate_date: entries.fxRateDate, note: entries.note,
     }).from(entries).where(between(entries.date, periodStart, periodEnd)).orderBy(asc(entries.date), asc(entries.createdAt), asc(entries.id));

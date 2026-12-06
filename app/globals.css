@@ -74,8 +74,8 @@ a { color: inherit; text-decoration: none; }
 .card + .card { margin-top: 10px; }
 .card-muted { background: transparent; }
 .stack { display: grid; gap: 12px; }
-.row { display: flex; align-items: center; gap: 10px; }
-.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 
 .field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
 .field input, .field select, .field textarea {
@@ -121,6 +121,14 @@ input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-siz
 .calendar-day { display: grid; min-height: 58px; align-content: space-between; gap: 5px; border: 1px solid var(--ink-line); border-radius: 8px; padding: 7px 5px; color: var(--muted-strong); font-size: 12px; }
 .calendar-day strong { overflow: hidden; color: var(--muted); font-family: 'DM Mono', ui-monospace, monospace; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .calendar-day.today { border-color: var(--lilac-strong); background: #b896ff1c; color: var(--lilac); }
+.entry-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.entry-kind .btn { width: 100%; }
+.outlook-card { margin-top: 10px; }
+.outlook-value { margin-top: 10px; color: var(--positive); font-family: 'DM Mono', ui-monospace, monospace; font-size: 24px; }
+.date-field { min-width: 0; flex: 1 1 0; }
+.date-field input { min-width: 0; width: 100%; }
+.form-actions { align-items: end; }
+.entry-actions { flex-wrap: wrap; justify-content: end; }
 
 @media (min-width: 700px) {
   .app-main { padding-top: 30px; }
@@ -128,6 +136,15 @@ input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-siz
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+@media (max-width: 420px) {
+  .app-main { padding-right: 14px; padding-left: 14px; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions .btn-primary { flex: 1 1 150px !important; }
+  .day-summary { gap: 6px; }
+  .day-summary .amount { font-size: 18px; }
+  .entry-actions .btn { padding-right: 9px; padding-left: 9px; }
+}
 
 .field > select, .btn:is(select) {
   appearance: none;

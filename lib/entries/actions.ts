@@ -2,12 +2,12 @@
 
 import { and, asc, desc, eq, ilike } from 'drizzle-orm';
 import { db } from '@/db';
-import { entries } from '@/db/schema';
+import { entries, type EntryKind } from '@/db/schema';
 import { amountInSek } from '@/lib/money';
 import { SUPPORTED_CURRENCIES, validDate, validRate, type Currency } from '@/lib/fx';
 import { historicalRate } from '@/lib/fx/cache';
 
-export type EntryInput = { date: string; amount: string; currency: Currency; description: string; note?: string; id?: string; manualRate?: string | null };
+export type EntryInput = { kind?: EntryKind; date: string; amount: string; currency: Currency; description: string; note?: string; id?: string; manualRate?: string | null };
 
 export async function listEntries(date: string) {
   if (!db) return [];
@@ -28,6 +28,7 @@ export async function getDisplayRate(date: string, currency: Currency) {
 
 export async function saveEntry(input: EntryInput) {
   if (!db) throw new Error('DATABASE_URL is not configured');
+  if (input.kind !== undefined && input.kind !== 'expense' && input.kind !== 'income') throw new Error('Invalid entry kind');
   const description = input.description.trim();
   const amount = input.amount.trim();
   if (!description || !/^\d{1,14}(?:\.\d{1,4})?$/.test(amount) || !/[1-9]/.test(amount)) throw new Error('Enter a description and a positive amount with up to four decimal places');
@@ -37,12 +38,12 @@ export async function saveEntry(input: EntryInput) {
 
   const [existing] = input.id ? await db.select().from(entries).where(eq(entries.id, input.id)) : [];
   if (input.id && !existing) throw new Error('Entry no longer exists');
-  const metadata = { description, note: input.note === undefined ? existing?.note ?? null : input.note.trim() || null };
+  const metadata = { kind: input.kind, description, note: input.note === undefined ? existing?.note ?? null : input.note.trim() || null };
   const sameBasis = existing && existing.date === input.date && existing.currency === input.currency;
   const keepRate = sameBasis && input.manualRate === undefined;
 
   if (keepRate && equivalentAmount(existing.amount, amount)) {
-    const [saved] = await db.update(entries).set({ ...metadata, importBatchId: existing.description === metadata.description && existing.note === metadata.note ? existing.importBatchId : null, updatedAt: new Date() }).where(eq(entries.id, existing.id)).returning();
+    const [saved] = await db.update(entries).set({ ...metadata, importBatchId: existing.description === metadata.description && existing.note === metadata.note && (input.kind === undefined || input.kind === existing.kind) ? existing.importBatchId : null, updatedAt: new Date() }).where(eq(entries.id, existing.id)).returning();
     if (!saved) throw new Error('Entry no longer exists');
     return saved;
   }

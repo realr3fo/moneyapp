@@ -1,8 +1,9 @@
+import type { EntryKind } from '../../db/schema.ts';
 import { amountFromSek, fromCents, toCents } from './index.ts';
 
 export type MonthFigures = { rent: string; investments: string; income: string; splitwise: string };
 export const defaultMonthFigures: MonthFigures = { rent: '8750.00', investments: '0.00', income: '0.00', splitwise: '0.00' };
-export type MonthEntry = { date: string; amountSek: string | null; rateStatus: string };
+export type MonthEntry = { kind?: EntryKind; date: string; amountSek: string | null; rateStatus: string };
 
 export function stockholmToday(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -49,21 +50,27 @@ function scaledAverage(cents: bigint, days: number, weight = 1) {
 
 export function summarizeMonth(month: string, startDay: number, today: string, entries: readonly MonthEntry[], figures: MonthFigures = defaultMonthFigures) {
   const { start, end } = getMonthPeriod(month, startDay);
-  const daily = new Map<string, { cents: bigint; pendingCount: number }>();
+  const daily = new Map<string, { cents: bigint; income: bigint; pendingCount: number }>();
   let spending = 0n;
+  let incomeEntries = 0n;
   let pendingCount = 0;
   let throughToday = 0n;
   for (const entry of entries) {
     if (entry.date < start || entry.date > end) continue;
-    const day = daily.get(entry.date) ?? { cents: 0n, pendingCount: 0 };
+    const day = daily.get(entry.date) ?? { cents: 0n, income: 0n, pendingCount: 0 };
     if (entry.rateStatus === 'pending' || entry.amountSek === null) {
       day.pendingCount++;
       pendingCount++;
     } else {
       const cents = toCents(entry.amountSek);
-      day.cents += cents;
-      spending += cents;
-      if (entry.date <= today) throughToday += cents;
+      if (entry.kind === 'income') {
+        day.income += cents;
+        incomeEntries += cents;
+      } else {
+        day.cents += cents;
+        spending += cents;
+        if (entry.date <= today) throughToday += cents;
+      }
     }
     daily.set(entry.date, day);
   }
@@ -80,16 +87,23 @@ export function summarizeMonth(month: string, startDay: number, today: string, e
     const day = daily.get(date);
     running += day?.cents ?? 0n;
     return {
-      date, total: fromCents(day?.cents ?? 0n), running: fromCents(running), pendingCount: day?.pendingCount ?? 0,
+      date, income: fromCents(day?.income ?? 0n), total: fromCents(day?.cents ?? 0n), running: fromCents(running), pendingCount: day?.pendingCount ?? 0,
       projected: elapsedDays > 0 && today <= date ? scaledAverage(throughToday, elapsedDays, index + 1) : null,
     };
   });
 
+  const daysRemaining = dates.filter((date) => date >= today).length;
+  const totalIncome = toCents(figures.income) + incomeEntries;
+  const remaining = totalIncome - spending - toCents(figures.investments) - toCents(figures.rent) + toCents(figures.splitwise);
+  const dailyAllowance = daysRemaining && remaining > 0n ? remaining / BigInt(daysRemaining) : 0n;
+  const safePerDay = dailyAllowance > 40000n ? 40000n : dailyAllowance;
   return {
     month, start, end, totalDays: dates.length, elapsedDays, figures, days, pendingCount,
     spending: fromCents(spending), perDay: scaledAverage(spending, elapsedDays),
     projection: scaledAverage(throughToday, elapsedDays, dates.length),
-    remaining: fromCents(toCents(figures.income) - spending - toCents(figures.investments) - toCents(figures.rent) + toCents(figures.splitwise)),
+    incomeEntries: fromCents(incomeEntries), totalIncome: fromCents(totalIncome),
+    remaining: fromCents(remaining), daysRemaining, safePerDay: fromCents(safePerDay),
+    projectedEndBalance: fromCents(remaining - safePerDay * BigInt(daysRemaining)),
   };
 }
 

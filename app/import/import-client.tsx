@@ -60,7 +60,7 @@ export function ImportClient({ initialBatches }: { initialBatches: Batch[] }) {
   const undo = (id: string) => startTransition(async () => { try { await undoImport(id); setBatches(await listImports()); setMessage('Import undone.'); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not undo import.'); } });
 
   return <section>
-    <header><div className="eyebrow">Data transfer</div><h1 className="page-title">Import</h1><p className="muted">Bring in the old sheet, review it, then confirm.</p></header>
+    <header><div className="eyebrow">Data transfer</div><h1 className="page-title">Import</h1><p className="muted">Upload an entry CSV or the old spending sheet to review monthly totals.</p></header>
     <div className="card stack" style={{ marginTop: 18 }}>
       <label className="field">CSV or XLSX file<input type="file" disabled={busy} accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => chooseFile(event.target.files?.[0])} /></label>
       <div className="muted">Maximum 5 MiB. Nothing is uploaded until you confirm.</div>
@@ -69,8 +69,8 @@ export function ImportClient({ initialBatches }: { initialBatches: Batch[] }) {
       {message && <div className="positive" role="status">{message}</div>}
     </div>
     {preview && <div className="stack" style={{ marginTop: 18 }}>
-      <div className="card stack"><div className="row-between"><div><div className="eyebrow">Preview</div><div className="amount">{preview.entryCount} entries</div></div><button className="btn btn-primary" type="button" disabled={busy || invalidYears || preview.errors.length > 0} onClick={confirm}>{busy ? 'Importing…' : 'Confirm import'}</button></div><p className="muted" style={{ margin: 0 }}>Mismatches are warnings; parser errors must be fixed before confirming.</p></div>
-      <div className="card stack">
+      <div className="card stack"><div className="row-between"><div><div className="eyebrow">Preview</div><div className="amount">{preview.entryCount} entries</div></div><button className="btn btn-primary" type="button" disabled={busy || invalidYears || preview.errors.length > 0} onClick={confirm}>{busy ? 'Importing…' : 'Confirm import'}</button></div>{preview.format === 'sheet' && <p className="muted" style={{ margin: 0 }}>Review any differences from the sheet before confirming.</p>}</div>
+      {preview.format === 'sheet' && <div className="card stack">
         <h2 className="section-heading" style={{ margin: 0 }}>Month year mapping</h2>
         {preview.months.map((month) => <label className="field row-between" key={month.column}>
           {month.label}
@@ -80,7 +80,7 @@ export function ImportClient({ initialBatches }: { initialBatches: Batch[] }) {
             onChange={(event) => updateYear(month.column, event.target.value)} />
         </label>)}
         {invalidYears && <p className="warning" role="alert">Enter a four-digit year for each month.</p>}
-      </div>
+      </div>}
       <div className="card stack">
         <h2 className="section-heading" style={{ margin: 0 }}>Monthly totals</h2>
         {preview.months.map((month) => <div className="row-between" key={month.column}>

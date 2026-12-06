@@ -33,6 +33,8 @@ export function MonthClient({ summary, month, startDay }: { summary: MonthSummar
   const projectionPoints = summary.days.flatMap((day, index) => day.projected === null
     ? [] : [plot(day.projected, index)]).join(' ');
   const today = stockholmToday();
+  const cap = summary.safePerDay;
+  const hasOutlook = summary.daysRemaining > 0 && Number(summary.totalIncome) > 0;
   const hrefForStart = (next: number) => {
     const target = month === monthForDate(today, startDay) ? monthForDate(today, next) : month;
     return `/month?month=${target}&startDay=${next}`;
@@ -59,12 +61,19 @@ export function MonthClient({ summary, month, startDay }: { summary: MonthSummar
     <div className="card stack" style={{ marginTop: 18 }}>
       <div className="row-between"><div><div className="eyebrow">Income − spent</div><div className={`amount ${signedClass(summary.remaining)}`}>{amount(summary.remaining)}</div></div><details><summary className="btn btn-ghost" aria-label="Formula information">ⓘ</summary><p className="muted" style={{ maxWidth: 250, marginBottom: 0 }}>Income − daily spending − investments − rent + signed Splitwise.</p></details></div>
       <div className="row-between"><span className="muted">Spending</span><strong className="amount">{amount(summary.spending)}</strong></div>
+      <div className="row-between"><span className="muted">Manual income</span><strong className="amount amount-positive">+{amount(summary.figures.income)}</strong></div>
+      <div className="row-between"><span className="muted">Sales income</span><strong className="amount amount-positive">+{amount(summary.incomeEntries)}</strong></div>
+      <div className="row-between"><span className="muted">Total income</span><strong className="amount amount-positive">+{amount(summary.totalIncome)}</strong></div>
       <div className="row-between"><span className="muted">Average per day</span><strong>{amount(summary.perDay)}</strong></div>
       {summary.pendingCount > 0 && <div className="warning">{summary.pendingCount} entry rate{summary.pendingCount === 1 ? '' : 's'} pending</div>}
     </div>
+    <section className="card outlook-card" aria-labelledby="outlook-heading">
+      <div className="row-between"><h2 id="outlook-heading" className="section-heading" style={{ margin: 0 }}>Daily outlook</h2><span className="muted">cap 400 kr</span></div>
+      {hasOutlook && cap !== null ? <><div className="outlook-value">{formatSek(cap)} <span className="muted">per day</span></div><div className="muted">{summary.daysRemaining} days remaining · projected balance {amount(summary.projectedEndBalance)}</div></> : <div className="muted">Add income and a monthly plan to see your remaining daily allowance.</div>}
+    </section>
     <form className="card stack" style={{ marginTop: 10 }} onSubmit={save}>
       <div className="row-between"><h2 className="section-heading" style={{ margin: 0 }}>Monthly figures</h2><span className="muted">SEK</span></div>
-      <div className="row" style={{ alignItems: 'end', flexWrap: 'wrap' }}>{([['rent', 'Rent'], ['investments', 'Investments'], ['income', 'Income'], ['splitwise', 'Splitwise ±']] as const).map(([key, label]) => <label className="field" style={{ flex: '1 1 45%' }} key={key}>{label}<input inputMode="decimal" type="number" step="0.01" value={figures[key]} onChange={(event) => update(key, event.target.value)} /></label>)}</div>
+      <div className="row" style={{ alignItems: 'end', flexWrap: 'wrap' }}>{([['rent', 'Rent'], ['investments', 'Investments'], ['income', 'Manual income'], ['splitwise', 'Splitwise ±']] as const).map(([key, label]) => <label className="field" style={{ flex: '1 1 45%' }} key={key}>{label}<input inputMode="decimal" type="number" step="0.01" value={figures[key]} onChange={(event) => update(key, event.target.value)} /></label>)}</div>
       <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Saving…' : 'Save figures'}</button>{message && <div className="muted" role="status">{message}</div>}
     </form>
     <div className="row-between" style={{ marginTop: 24 }}><h2 className="section-heading" style={{ margin: 0 }}>Daily spending</h2><span className="muted">{summary.elapsedDays}/{summary.totalDays} days</span></div>

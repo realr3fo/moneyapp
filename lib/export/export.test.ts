@@ -4,7 +4,7 @@ import { buildExport, exportRange, formatExport, type ExportEntry } from './inde
 
 const description = 'Café, "åäö" | tea\nnext line';
 function item(date: string, value: string | null): ExportEntry {
-  return { date, amount: '2.00', currency: 'EUR', amount_sek: value, description, rate_status: value === null ? 'pending' : 'ready',
+  return { kind: 'expense', date, amount: '2.00', currency: 'EUR', amount_sek: value, description, rate_status: value === null ? 'pending' : 'ready',
     fx_rate: value === null ? null : '10', fx_rate_date: value === null ? null : date, note: null };
 }
 const payload = buildExport('2026-01-31', '2026-02-01', 1, '2026-03-01',
@@ -18,7 +18,7 @@ test('presets include both ends across years and shifted month boundaries', () =
 });
 
 test('range rows include boundary dates. Monthly figures cover full intersecting periods', () => {
-  assert.deepEqual(payload.summary, { spending: '20.01', pendingCount: 1, entryCount: 2 });
+  assert.deepEqual(payload.summary, { spending: '20.01', incomeEntries: '0.00', pendingCount: 1, entryCount: 2 });
   assert.deepEqual(payload.entries.map((e) => e.date), ['2026-01-31', '2026-02-01']);
   assert.deepEqual(payload.months.map((m) => [m.start, m.end, m.spending]), [
     ['2026-01-01', '2026-01-31', '60.05'], ['2026-02-01', '2026-02-28', '11.11'],
@@ -37,7 +37,20 @@ test('CSV preserves multiline text, quoted content, and null exchange amounts. T
   assert.ok(csv.includes('\r\nmonth,'));
   const text = formatExport(payload, 'text').split('\n');
   assert.ok(text[0].includes('20.01 SEK'));
-  assert.equal(text[2], '2026-01-31 | 2.00 | EUR | 20.01 | Café, "åäö" \\| tea\\nnext line');
+  assert.equal(text[2], '2026-01-31 | 2.00 | EUR | 20.01 | Café, "åäö" \\| tea\\nnext line | expense');
   assert.ok(text[3].startsWith('2026-02-01 | 2.00 | EUR | pending |'));
   assert.ok(text.at(-1)?.startsWith('2026-02-01 | 2026-02-28'));
+});
+
+test('all formats distinguish settled income entries, manual income and spending', () => {
+  const result = buildExport('2026-02-01', '2026-02-28', 1, '2026-02-28',
+    [item('2026-02-01', '9.99'), { ...item('2026-02-01', '25'), kind: 'income' }, { ...item('2026-02-02', null), kind: 'income' }],
+    new Map([['2026-02', { income: '100', investments: '0', rent: '0', splitwise: '0' }]]));
+  assert.deepEqual(result.summary, { spending: '9.99', incomeEntries: '25.00', entryCount: 3, pendingCount: 1 });
+  assert.equal(result.months[0].income, '100');
+  assert.equal(result.months[0].totalIncome, '125.00');
+  assert.equal(result.months[0].remaining, '115.01');
+  assert.match(formatExport(result, 'csv'), /,income,,/);
+  assert.match(formatExport(result, 'text'), / \| income\n/);
+  assert.equal(JSON.parse(formatExport(result, 'json')).entries[1].kind, 'income');
 });

@@ -10,7 +10,7 @@ export async function readMonth(month: string, startDay = 1, today = stockholmTo
   const { start, end } = getMonthPeriod(month, startDay);
   if (!db) throw new Error('DATABASE_URL is not configured');
   const [rows, [figures]] = await Promise.all([
-    db.select({ date: entries.date, amountSek: entries.amountSek, rateStatus: entries.rateStatus }).from(entries)
+    db.select({ kind: entries.kind, date: entries.date, amountSek: entries.amountSek, rateStatus: entries.rateStatus }).from(entries)
       .where(between(entries.date, start, end)).orderBy(asc(entries.date)),
     db.select({ rent: monthlyFigures.rent, income: monthlyFigures.income, investments: monthlyFigures.investments, splitwise: monthlyFigures.splitwise })
       .from(monthlyFigures).where(eq(monthlyFigures.month, month + '-01')),

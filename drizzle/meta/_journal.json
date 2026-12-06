@@ -4,6 +4,7 @@
   "entries": [
     { "idx": 0, "version": "7", "when": 1796550000000, "tag": "0000_initial", "breakpoints": true },
     { "idx": 1, "version": "7", "when": 1796550001000, "tag": "0001_fx", "breakpoints": true },
-    { "idx": 2, "version": "7", "when": 1796550002000, "tag": "0002_import", "breakpoints": true }
+    { "idx": 2, "version": "7", "when": 1796550002000, "tag": "0002_import", "breakpoints": true },
+    { "idx": 3, "version": "7", "when": 1796550003000, "tag": "0003_entry_kind", "breakpoints": true }
   ]
 }

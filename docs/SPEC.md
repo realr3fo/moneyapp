@@ -1,14 +1,14 @@
 # moneyapp spec
 
 ## 1. Entry (home screen = quick add)
-- Fields: amount, currency (default SEK, remember last used), description (freeform), date (default today).
+- Fields: amount, currency (default SEK, remember last used), description (freeform), date (default today), and expense or income (default expense).
 - Must take under 5 seconds. Edit and delete entries, with an undo toast on delete.
-- Day view with day total, swipe between days.
+- Day view with separate spending and income totals, swipe between days.
 - Description autocomplete from previous entries (local search, no AI).
-- Entry shape: `id, date, amount, currency, description, amount_sek, fx_rate, fx_rate_date, note?, import_batch_id?`
+- Entry shape: `id, date, kind, amount, currency, description, amount_sek, fx_rate, fx_rate_date, note?, import_batch_id?`
 
 ## 2. Currencies
-- Supported: SEK, PLN, IDR, USD, EUR. Easy to extend.
+- Supported: SEK, PLN, IDR, USD, EUR, SAR. Easy to extend.
 - On save, convert to SEK using the rate for the entry's DATE from a free no-key API (frankfurter.app / ECB). Cache per (date, currency). Weekend/holiday uses the last available rate.
 - Show original amount with SEK equivalent in lists.
 - Manual rate override per entry.
@@ -20,7 +20,8 @@ Per month show: daily spending total, spending per day, rent, investments, incom
 - rent, investments, income, splitwise are manual monthly values, editable (they change month to month). Rent default 8 750 kr.
 - splitwise is signed (negative reduces what is left, positive adds). It is between me and my partner.
 - spending per day = total / days elapsed (current month) or / days in month (past months).
-- **income − spent = income − daily spending − investments − rent + splitwise** (verified against the original sheet; show in an info tooltip).
+- **Income − spent = monthly income + income entries − spending − investments − rent + Splitwise.** Show the calculation in the dashboard.
+- Daily outlook divides the remaining balance by remaining days in the selected spending period, including today. Round down to cents, with a minimum of 0 kr and a maximum of 400 kr/day. Show the month-end balance at that pace. Completed periods have no days left to budget.
 - Month navigation and a calendar-style grid of days 1–31 with each day's total. Tap a day to open it. Highlight today.
 - Optional setting: "month starts on day N" (pay is around the 25th). Default calendar month.
 - Light charts only: daily bar chart, running total vs simple month-end projection.
@@ -28,7 +29,7 @@ Per month show: daily spending total, spending per day, rent, investments, incom
 ## 4. Export
 - Any date range, with presets (this month, last month, last 3 months, custom).
 - CSV, JSON, and "Copy as text": header with range + totals, then `date | amount | currency | amount_sek | description` per line. The user pastes this into an AI to get graphs/categories.
-- Include the monthly figures for the range.
+- Include the monthly figures for the range. Preserve expense and income types and report the two totals separately.
 
 ## 5. Import of the old sheet
 - Input .xlsx or .csv, attached to the task. Months are columns (May–January), days 1–31 are rows, each cell is that day's total in SEK.
@@ -38,6 +39,7 @@ Per month show: daily spending total, spending per day, rent, investments, incom
 - Flow: upload, preview (entry count, per-month totals), confirm, import. Compare each month's imported total with the sheet's `daily spending` row and flag mismatches.
 - Idempotent and undoable by `import_batch_id`.
 - Confirm the year mapping on the import screen (default: May 2026 onward).
+- Dated per-entry CSVs can also be previewed, imported once, and undone. They preserve the source SEK amounts and manual FX. Reconciled spending rows import as expenses.
 
 ## 6. Nice-to-haves (only if cheap)
 Recurring entries, monthly budget with a "safe to spend per day" number, search across entries with a total, month-over-month comparison, full JSON backup/restore.

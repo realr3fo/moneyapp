@@ -1,8 +1,12 @@
-import { pgTable, uuid, date, decimal, varchar, text, timestamp, integer, boolean, serial, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import { pgEnum, pgTable, uuid, date, decimal, varchar, text, timestamp, integer, boolean, serial, uniqueIndex, index } from 'drizzle-orm/pg-core';
+
+export const entryKind = pgEnum('entry_kind', ['expense', 'income']);
+export type EntryKind = (typeof entryKind.enumValues)[number];
 
 export const entries = pgTable('entries', {
   id: uuid('id').defaultRandom().primaryKey(),
   date: date('date').notNull(),
+  kind: entryKind('kind').notNull().default('expense'),
   amount: decimal('amount', { precision: 18, scale: 4 }).notNull(),
   currency: varchar('currency', { length: 3 }).notNull().default('SEK'),
   description: text('description').notNull(),

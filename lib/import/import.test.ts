@@ -39,3 +39,38 @@ test('flags invalid non-zero dates, duplicate dates and malformed money instead 
   assert.ok(preview.errors.some((s) => s.includes('Repeated date')));
   assert.deepEqual(previewImport([['Day', 'February'], ['29', '1']], { '1': 2024 }).errors, []);
 });
+
+const entryHeader = 'date,amount,currency,description,amount_sek,fx_rate,note,rate_status';
+test('entry CSV preserves signed terms, exact SEK, manual overrides and same-day duplicates', () => {
+  const csv = [
+    entryHeader,
+    '2026-06-02,1000000000,IDR,"Fare, return",666666.67,0.0006666667,B3 term 1,manual',
+    '2026-06-02,-9.45,SEK,Adjustment,-9.45,1,B3 term 2,ready',
+    '2026-05-01,3.0125,SAR,Ticket,30.12,9.9983402490,B2 term 1,manual',
+  ].join('\n');
+  const preview = previewImport(parseCsv(csv), { '1': 1999 });
+  assert.deepEqual(preview.errors, []);
+  assert.equal(preview.entryCount, 3);
+  assert.deepEqual(preview.entries[0], { date: '2026-06-02', amount: '1000000000', currency: 'IDR', description: 'Fare, return', amountSek: '666666.67', fxRate: '0.0006666667', rateStatus: 'manual', note: 'B3 term 1' });
+  assert.deepEqual(preview.months.map((m) => [m.month, m.total]), [['2026-05', '30.12'], ['2026-06', '666657.22']]);
+});
+
+test('rejects invalid entry rows before import', () => {
+  const valid = ['2026-05-01', '2', 'USD', 'Ticket', '20', '10', 'B2', 'manual'];
+  for (const [field, bad] of [[0, '2026-02-29'], [1, '1.00001'], [1, '0'], [2, 'ABC'], [3, ''], [4, '-20'], [4, '20.005'], [5, '9.9999'], [5, '10.00000000001'], [7, 'ready']] as const) {
+    const row = [...valid];
+    row[field] = bad;
+    assert.equal(previewImport([entryHeader.split(','), row]).errors.length, 1);
+  }
+  assert.ok(previewImport(parseCsv(entryHeader + '\n2026-05-01,2.001,SEK,Fare,2,1,B2,ready')).errors.length);
+  assert.ok(previewImport(parseCsv(entryHeader + ',extra\n')).errors.length);
+});
+
+test('supports over 512 entry rows and infers rate status, retaining legacy sheet limits', () => {
+  const csv = entryHeader.replace(',rate_status', '') + '\n' + '2026-05-01,2,USD,Ticket,20,10,B2\n'.repeat(650);
+  const preview = previewImport(parseCsv(csv));
+  assert.deepEqual(preview.errors, []);
+  assert.equal(preview.entryCount, 650);
+  assert.equal(preview.months[0].total, '13000.00');
+  assert.throws(() => parseCsv('Day,May\n' + '1,0\n'.repeat(512)));
+});

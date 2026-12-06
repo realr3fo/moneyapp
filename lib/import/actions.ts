@@ -28,11 +28,15 @@ export async function confirmImport(filename: string, matrix: string[][], years:
     const [existing] = await tx.select().from(importBatches).where(eq(importBatches.fingerprint, fingerprint));
     if (existing) return { id: existing.id, entryCount: existing.entryCount, duplicate: true };
     const [batch] = await tx.insert(importBatches).values({ filename, fingerprint, entryCount: preview.entryCount }).returning();
-    if (preview.entryCount) {
-      await tx.insert(entries).values(preview.entries.map((entry) => ({
-        ...entry, currency: 'SEK', amountSek: entry.amount, fxRate: '1', fxRateDate: entry.date,
-        rateStatus: 'ready', description: 'Imported daily total', importBatchId: batch.id,
-      })));
+    for (let offset = 0; offset < preview.entryCount; offset += 500) {
+      const rows = preview.entries.slice(offset, offset + 500).map((entry) => ({
+        ...('currency' in entry ? entry : {
+          ...entry, currency: 'SEK', amountSek: entry.amount, fxRate: '1',
+          rateStatus: 'ready', description: 'Imported daily total',
+        }),
+        fxRateDate: entry.date, importBatchId: batch.id,
+      }));
+      await tx.insert(entries).values(rows);
     }
     for (const month of preview.months) {
       const fields = Object.keys(month.figures) as (keyof MonthFigures)[];

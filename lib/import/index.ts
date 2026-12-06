@@ -1,10 +1,11 @@
 import { fromCents, toCents } from '../money/index.ts';
-import { validDate } from '../fx/index.ts';
+import { SUPPORTED_CURRENCIES, validDate, validRate, type Currency } from '../fx/index.ts';
 import type { MonthFigures } from '../money/month.ts';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_ROWS = 512;
 export const MAX_COLUMNS = 64;
+const MAX_ENTRY_ROWS = 5001; // Header plus 5,000 dated entries.
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthAliases = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 
@@ -24,7 +25,7 @@ export function parseCsv(input: string): string[][] {
   function endRow() {
     endCell();
     rows.push(row);
-    if (rows.length > MAX_ROWS) throw new Error('Too many rows in sheet');
+    if (rows.length > (isEntryHeader(rows[0]) ? MAX_ENTRY_ROWS : MAX_ROWS)) throw new Error('Too many rows in sheet');
     row = [];
   }
   for (let i = 0; i < text.length; i++) {
@@ -71,13 +72,78 @@ export function monthHeader(matrix: string[][]) {
 const fields: Record<string, keyof MonthFigures> = { rents: 'rent', investments: 'investments', splitwise: 'splitwise', income: 'income' };
 
 type ImportMonth = { column: string; label: string; year: number; month: string; total: string; expected: string | null; mismatch: boolean; figures: Partial<MonthFigures> };
-export type ImportPreview = { entryCount: number; entries: { date: string; amount: string; note: string | null }[]; months: ImportMonth[]; errors: string[] };
+type SheetEntry = { date: string; amount: string; note: string | null };
+type DatedEntry = SheetEntry & { currency: Currency; description: string; amountSek: string; fxRate: string; rateStatus: 'manual' | 'ready' };
+export type ImportPreview = { format: 'sheet' | 'entries'; entryCount: number; entries: (SheetEntry | DatedEntry)[]; months: ImportMonth[]; errors: string[] };
+
+const entryColumns = ['date', 'amount', 'currency', 'description', 'amount_sek', 'fx_rate', 'note'];
+function isEntryHeader(row: string[] | undefined) {
+  return row?.includes('amount_sek') || row?.includes('fx_rate');
+}
+
+function decimalUnits(value: string, places: number) {
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole + fraction.padEnd(places, '0'));
+}
+
+function previewEntries(matrix: string[][], result: ImportPreview) {
+  const header = matrix[0];
+  const required = entryColumns.every((name) => header.includes(name));
+  if (!required || header.some((name) => !entryColumns.includes(name) && name !== 'rate_status') || new Set(header).size !== header.length) {
+    result.errors.push('Expected an entry CSV with columns ' + entryColumns.join(', ') + ' and optional rate_status.');
+    return result;
+  }
+  const totals = new Map<string, bigint>();
+  for (const [index, row] of matrix.entries()) {
+    if (index === 0 || (row.length === 1 && row[0] === '')) continue;
+    const value = (name: string) => row[header.indexOf(name)]?.trim() ?? '';
+    try {
+      if (row.length !== header.length) throw new Error('Wrong number of columns');
+      const date = value('date'), currency = value('currency') as Currency;
+      const amount = value('amount'), amountSek = value('amount_sek'), fxRate = value('fx_rate');
+      const description = value('description');
+      if (!validDate(date) || !SUPPORTED_CURRENCIES.includes(currency)) throw new Error('Invalid date or currency');
+      if (!description) throw new Error('Missing description');
+      if (!/^-?\d{1,14}(?:\.\d{1,4})?$/.test(amount) || !/^-?\d{1,14}(?:\.\d{1,2})?$/.test(amountSek) || !validRate(fxRate)) throw new Error('Invalid amount or exchange rate precision');
+      const original = decimalUnits(amount, 4), cents = toCents(amountSek);
+      if (!original || !cents || (original < 0n) !== (cents < 0n)) throw new Error('Amounts must be nonzero with matching signs');
+      const rateStatus = currency === 'SEK' ? 'ready' : 'manual';
+      if (header.includes('rate_status') && value('rate_status') !== rateStatus) throw new Error('Invalid rate status');
+      const rate = decimalUnits(fxRate, 10);
+      if (currency === 'SEK') {
+        if (rate !== 10n ** 10n || original !== cents * 100n) throw new Error('SEK amounts and rate must agree');
+      } else {
+        // Accept either nearest rate on an exact tie at the database's 10-place precision.
+        const difference = original * rate - cents * 10n ** 12n;
+        if (2n * (difference < 0n ? -difference : difference) > (original < 0n ? -original : original)) throw new Error('FX rate must equal amount_sek divided by amount, rounded to ten places');
+      }
+      result.entries.push({ date, amount, currency, description, amountSek: fromCents(cents), fxRate, rateStatus, note: value('note') || null });
+      const month = date.slice(0, 7);
+      totals.set(month, (totals.get(month) ?? 0n) + cents);
+    } catch (error) {
+      result.errors.push('Entry row ' + (index + 1) + ': ' + (error as Error).message);
+    }
+  }
+  for (const [month, total] of [...totals].sort(([a], [b]) => a.localeCompare(b))) {
+    result.months.push({ column: month, label: monthNames[Number(month.slice(5)) - 1], year: Number(month.slice(0, 4)), month, total: fromCents(total), expected: null, mismatch: false, figures: {} });
+  }
+  result.entryCount = result.entries.length;
+  if (!result.entryCount && !result.errors.length) result.errors.push('No entries to import');
+  return result;
+}
 
 export function previewImport(matrix: string[][], years: Record<string, number> = {}): ImportPreview {
-  const result: ImportPreview = { entryCount: 0, entries: [], months: [], errors: [] };
-  if (!Array.isArray(matrix) || matrix.length > MAX_ROWS || matrix.some((r) => !Array.isArray(r) || r.length > MAX_COLUMNS || r.some((v) => typeof v !== 'string' || v.length > 4096))) {
+  if (!Array.isArray(matrix) || matrix.length > MAX_ENTRY_ROWS || matrix.some((r) => !Array.isArray(r) || r.length > MAX_COLUMNS || r.some((v) => typeof v !== 'string' || v.length > 4096))) {
     throw new Error('Sheet exceeds the supported dimensions or contains an invalid cell');
   }
+  const format = isEntryHeader(matrix[0]) ? 'entries' : 'sheet';
+  const result: ImportPreview = { format, entryCount: 0, entries: [], months: [], errors: [] };
+  if (format === 'entries') {
+    // Leave room for server-action metadata within the framework's default 1 MiB request.
+    if (new TextEncoder().encode(JSON.stringify(matrix)).length > 900_000) throw new Error('Entry CSV is too large for a single import');
+    return previewEntries(matrix, result);
+  }
+  if (matrix.length > MAX_ROWS) throw new Error('Too many rows in sheet');
   const header = monthHeader(matrix);
   if (header < 0) { result.errors.push('No month columns found'); return result; }
   let previous = 0, year = 2026;
