@@ -1,0 +1,65 @@
+{
+  "id": "converted_bank",
+  "bank": "Bank (standardized export)",
+  "selector": {
+    "header_row": 0,
+    "required_headers": [
+      "Transfer ID",
+      "Date",
+      "Amount",
+      "Currency",
+      "Exchange To Amount",
+      "Transaction Details Type"
+    ],
+    "filename_pattern": "(?i)^(?!.*jenius)"
+  },
+  "encoding": "utf-8-sig",
+  "delimiter": ",",
+  "date_format": "%d-%m-%Y",
+  "decimal_separator": ".",
+  "grouping_separator": null,
+  "fields": {
+    "date": "Date",
+    "amount": "Amount",
+    "currency": "Currency",
+    "description": "Description",
+    "merchant": "Merchant",
+    "type": "Transaction Details Type",
+    "direction": "Transaction Type",
+    "exchange_currency": "Exchange To",
+    "exchange_from_currency": "Exchange From",
+    "exchange_amount": "Exchange To Amount",
+    "fee": "Total fees",
+    "category": "Category"
+  },
+  "debit_sign": -1,
+  "ignore": [
+    {
+      "field": "description",
+      "reason": "Separately posted bank fee",
+      "starts_with": "Wise Charges"
+    },
+    {
+      "field": "type",
+      "equals": "CONVERSION",
+      "reason": "Internal currency exchange"
+    },
+    {
+      "field": "type",
+      "equals": "INTEREST",
+      "reason": "Interest"
+    },
+    {
+      "field": "type",
+      "equals": "DEPOSIT",
+      "reason": "Deposit"
+    }
+  ],
+  "notes": [
+    "Signed Amount is the account movement in Currency. On principal CARD rows prefer exchange target amount and currency when the source currency agrees with the account currency, the target amount is positive and the target currency differs. Otherwise original_amount_pattern captures original amount then currency from standardized bank text. Treat a SEK account movement as exact SEK. Conversion and fee rows do not describe spending principal.",
+    "Merchant is preferred; descriptions need sanitization. References, identifiers, notes, counterparty and cardholder fields are unused. Fees can have their own rows; do not add Total fees to signed Amount."
+  ],
+  "original_amount_pattern": "^Card transaction of\\s+((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.[0-9]+)?)\\s+([A-Z]{3})\\b",
+  "original_amount_decimal_separator": ".",
+  "original_amount_grouping_separator": ","
+}

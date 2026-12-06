@@ -1,0 +1,31 @@
+{
+  "id": "swedbank",
+  "bank": "Swedbank",
+  "selector": {
+    "header_row": 1,
+    "required_headers": [
+      "Bokföringsdag",
+      "Transaktionsdag",
+      "Beskrivning",
+      "Belopp",
+      "Valuta"
+    ]
+  },
+  "encoding": "cp1252",
+  "delimiter": ",",
+  "date_format": "%Y-%m-%d",
+  "decimal_separator": ".",
+  "grouping_separator": null,
+  "fields": {
+    "date": "Transaktionsdag",
+    "posting_date": "Bokföringsdag",
+    "amount": "Belopp",
+    "currency": "Valuta",
+    "description": "Beskrivning"
+  },
+  "debit_sign": -1,
+  "ignore": [],
+  "notes": [
+    "One preamble record. Account, clearing, reference and balance fields are unused. Free text must be sanitized before output."
+  ]
+}

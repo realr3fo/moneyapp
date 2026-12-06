@@ -1,0 +1,36 @@
+{
+  "id": "splitwise",
+  "bank": "Splitwise",
+  "selector": {
+    "header_row": 0,
+    "required_headers": [
+      "Date",
+      "Description",
+      "Category",
+      "Cost",
+      "Currency"
+    ]
+  },
+  "encoding": "utf-8-sig",
+  "delimiter": ",",
+  "date_format": "%Y-%m-%d",
+  "decimal_separator": ".",
+  "grouping_separator": null,
+  "fields": {
+    "date": "Date",
+    "amount": "Cost",
+    "currency": "Currency",
+    "description": "Description",
+    "category": "Category"
+  },
+  "debit_sign": null,
+  "ignore": [
+    {
+      "always": true,
+      "reason": "Shared-expense ledger; costs and participant balances are not bank payments."
+    }
+  ],
+  "notes": [
+    "Gross costs are positive. Dynamic participant columns are personal, net positions and are unused."
+  ]
+}

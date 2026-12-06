@@ -1,0 +1,58 @@
+{
+  "id": "revolut",
+  "bank": "Revolut",
+  "selector": {
+    "header_row": 0,
+    "required_headers": [
+      "Type",
+      "Started Date",
+      "Completed Date",
+      "Description",
+      "Amount",
+      "Fee",
+      "Currency",
+      "State"
+    ]
+  },
+  "encoding": "utf-8-sig",
+  "delimiter": ",",
+  "date_format": "%Y-%m-%d %H:%M:%S",
+  "decimal_separator": ".",
+  "grouping_separator": null,
+  "fields": {
+    "date": "Started Date",
+    "posting_date": "Completed Date",
+    "amount": "Amount",
+    "currency": "Currency",
+    "description": "Description",
+    "type": "Type",
+    "state": "State",
+    "fee": "Fee"
+  },
+  "debit_sign": -1,
+  "ignore": [
+    {
+      "field": "state",
+      "unless_equals": "COMPLETED",
+      "reason": "Transaction did not complete"
+    },
+    {
+      "field": "type",
+      "equals": "Exchange",
+      "reason": "Internal currency exchange"
+    },
+    {
+      "field": "type",
+      "equals": "Topup",
+      "reason": "Account funding"
+    },
+    {
+      "field": "type",
+      "equals": "Card Refund",
+      "reason": "Refund"
+    }
+  ],
+  "notes": [
+    "Initiation date is present even for reversed rows. Signed Amount is the transaction principal. Fee is separate in the same currency. Currency is per record; the balance is unused."
+  ]
+}
