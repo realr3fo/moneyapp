@@ -1,5 +1,9 @@
 type Decimal = string | number;
 
+export function normalizeDecimalInput(value: string): string {
+  return value.trim().replace(',', '.').replace(/^(-?)\.(?=\d)/, (_, sign: string) => sign + '0.');
+}
+
 function fraction(value: Decimal) {
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));
   if (!match) throw new Error('Invalid decimal');

@@ -73,7 +73,8 @@ export function MonthClient({ summary, month, startDay }: { summary: MonthSummar
     </section>
     <form className="card stack" style={{ marginTop: 10 }} onSubmit={save}>
       <div className="row-between"><h2 className="section-heading" style={{ margin: 0 }}>Monthly figures</h2><span className="muted">SEK</span></div>
-      <div className="row" style={{ alignItems: 'end', flexWrap: 'wrap' }}>{([['rent', 'Rent'], ['investments', 'Investments'], ['income', 'Manual income'], ['splitwise', 'Splitwise ±']] as const).map(([key, label]) => <label className="field" style={{ flex: '1 1 45%' }} key={key}>{label}<input inputMode="decimal" type="number" step="0.01" value={figures[key]} onChange={(event) => update(key, event.target.value)} /></label>)}</div>
+      <div className="row" style={{ alignItems: 'end', flexWrap: 'wrap' }}>{([['rent', 'Rent'], ['investments', 'Investments'], ['income', 'Manual income'], ['splitwise', 'Splitwise ±']] as const).map(([key, label]) => <label className="field" style={{ flex: '1 1 45%' }} key={key}>{label}<input className="decimal-input" type="text" inputMode={key === 'splitwise' ? 'text' : 'decimal'} autoComplete="off" required aria-describedby="monthly-decimal-hint" value={figures[key]} onChange={(event) => update(key, event.target.value)} /></label>)}</div>
+      <small id="monthly-decimal-hint" className="muted">Use a dot or comma for decimals.</small>
       <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Saving…' : 'Save figures'}</button>{message && <div className="muted" role="status">{message}</div>}
     </form>
     <div className="row-between" style={{ marginTop: 24 }}><h2 className="section-heading" style={{ margin: 0 }}>Daily spending</h2><span className="muted">{summary.elapsedDays}/{summary.totalDays} days</span></div>

@@ -62,3 +62,10 @@ The existing owner entry, monthly figure, export, and CSV/XLSX import workflows 
 - [x] Give the date picker and submit button separate rows when the form is narrow.
 - [x] Verify expense, income and edit layouts in Swedish WebKit at 320, 393, 430 and 768 px.
 - [ ] Verify the production release.
+
+## Mobile decimals and date overflow
+
+- [x] Reproduce comma input rejection in the monthly figures form.
+- [x] Accept either decimal separator in Quick add and Monthly figures, and constrain the date control and entry preview to their containers.
+- [x] Verify saved amounts, rates, signed figures and the date layout in 393 × 852 WebKit with local PostgreSQL.
+- [ ] Verify the production release.

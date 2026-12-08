@@ -4,7 +4,7 @@ import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { requireOwner } from '@/lib/auth/owner';
 import { entries, importFigureChanges, monthlyFigures } from '@/db/schema';
-import { toCents } from '@/lib/money';
+import { normalizeDecimalInput, toCents } from '@/lib/money';
 import { defaultMonthFigures, getMonthPeriod, stockholmToday, summarizeMonth, type MonthFigures } from '@/lib/money/month';
 
 export async function readMonth(month: string, startDay = 1, today = stockholmToday()) {
@@ -25,9 +25,12 @@ export async function saveMonthFigures(month: string, values: MonthFigures) {
   if (!db) throw new Error('DATABASE_URL is not configured');
   const { start } = getMonthPeriod(month);
   const numbers = { rent: values.rent, income: values.income, investments: values.investments, splitwise: values.splitwise };
-  for (const [field, value] of Object.entries(numbers)) {
+  for (const field of Object.keys(numbers) as (keyof MonthFigures)[]) {
+    const value = numbers[field];
     const pattern = field === 'splitwise' ? /^-?\d{1,16}(?:\.\d{1,2})?$/ : /^\d{1,16}(?:\.\d{1,2})?$/;
-    if (typeof value !== 'string' || !pattern.test(value)) throw new Error('Enter ' + field + ' in SEK with up to two decimals');
+    const normalized = typeof value === 'string' ? normalizeDecimalInput(value) : '';
+    if (!pattern.test(normalized)) throw new Error('Enter ' + field + ' in SEK with up to two decimals');
+    numbers[field] = normalized;
   }
   await db.transaction(async (tx) => {
     await tx.execute(sql`lock table monthly_figures in share row exclusive mode`);

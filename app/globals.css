@@ -88,7 +88,7 @@ a { color: inherit; text-decoration: none; }
 }
 .field textarea { min-height: 84px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--lilac-strong); box-shadow: 0 0 0 3px #b896ff2a; }
-input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-size: 17px; }
+input[type='number'], .field .decimal-input { font-family: 'DM Mono', ui-monospace, monospace; font-size: 17px; }
 
 .btn { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 10px; padding: 10px 15px; font-weight: 600; }
 .btn-primary { background: var(--lilac); color: var(--ink); }
@@ -129,8 +129,24 @@ input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-siz
 .entry-kind .btn { width: 100%; }
 .outlook-card { margin-top: 10px; }
 .outlook-value { margin-top: 10px; color: var(--positive); font-family: 'DM Mono', ui-monospace, monospace; font-size: 24px; }
+.quick-add-form { grid-template-columns: minmax(0, 1fr); }
 .date-field { min-width: 0; }
-.date-field input { min-width: 0; width: 100%; }
+.date-field input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.date-field input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: start;
+  overflow: hidden;
+}
+.entry-suggestions { flex-wrap: wrap; }
+.entry-suggestions .btn { max-width: 100%; overflow-wrap: anywhere; }
+.entry-details { min-width: 0; overflow-wrap: anywhere; }
 .form-actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

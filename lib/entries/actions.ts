@@ -4,7 +4,7 @@ import { and, asc, desc, eq, ilike } from 'drizzle-orm';
 import { db } from '@/db';
 import { requireOwner } from '@/lib/auth/owner';
 import { entries, type EntryKind } from '@/db/schema';
-import { amountInSek } from '@/lib/money';
+import { amountInSek, normalizeDecimalInput } from '@/lib/money';
 import { SUPPORTED_CURRENCIES, validDate, validRate, type Currency } from '@/lib/fx';
 import { historicalRate } from '@/lib/fx/cache';
 
@@ -35,10 +35,10 @@ export async function saveEntry(input: EntryInput) {
   if (!db) throw new Error('DATABASE_URL is not configured');
   if (input.kind !== undefined && input.kind !== 'expense' && input.kind !== 'income') throw new Error('Invalid entry kind');
   const description = input.description.trim();
-  const amount = input.amount.trim();
+  const amount = normalizeDecimalInput(input.amount);
   if (!description || !/^\d{1,14}(?:\.\d{1,4})?$/.test(amount) || !/[1-9]/.test(amount)) throw new Error('Enter a description and a positive amount with up to four decimal places');
   if (!validDate(input.date) || !SUPPORTED_CURRENCIES.includes(input.currency)) throw new Error('Invalid date or currency');
-  const manual = input.manualRate?.trim();
+  const manual = input.manualRate == null ? input.manualRate : normalizeDecimalInput(input.manualRate);
   if (manual && (input.currency === 'SEK' || !validRate(manual))) throw new Error('Enter a positive exchange rate with up to ten decimal places');
 
   const [existing] = input.id ? await db.select().from(entries).where(eq(entries.id, input.id)) : [];
