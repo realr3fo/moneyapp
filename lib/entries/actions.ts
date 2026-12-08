@@ -2,6 +2,7 @@
 
 import { and, asc, desc, eq, ilike } from 'drizzle-orm';
 import { db } from '@/db';
+import { requireOwner } from '@/lib/auth/owner';
 import { entries, type EntryKind } from '@/db/schema';
 import { amountInSek } from '@/lib/money';
 import { SUPPORTED_CURRENCIES, validDate, validRate, type Currency } from '@/lib/fx';
@@ -10,11 +11,13 @@ import { historicalRate } from '@/lib/fx/cache';
 export type EntryInput = { kind?: EntryKind; date: string; amount: string; currency: Currency; description: string; note?: string; id?: string; manualRate?: string | null };
 
 export async function listEntries(date: string) {
+  await requireOwner();
   if (!db) return [];
   return db.select().from(entries).where(eq(entries.date, date)).orderBy(desc(entries.createdAt));
 }
 
 export async function suggestions(query = '') {
+  await requireOwner();
   if (!db) return [];
   const rows = await db.select({ description: entries.description }).from(entries)
     .where(query ? ilike(entries.description, `%${query}%`) : undefined)
@@ -23,10 +26,12 @@ export async function suggestions(query = '') {
 }
 
 export async function getDisplayRate(date: string, currency: Currency) {
+  await requireOwner();
   return historicalRate(date, currency);
 }
 
 export async function saveEntry(input: EntryInput) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   if (input.kind !== undefined && input.kind !== 'expense' && input.kind !== 'income') throw new Error('Invalid entry kind');
   const description = input.description.trim();
@@ -68,6 +73,7 @@ function equivalentAmount(left: string, right: string) {
 }
 
 export async function retryPendingRate(id: string) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   const [entry] = await db.select().from(entries).where(eq(entries.id, id));
   if (!entry || entry.rateStatus !== 'pending') return entry ?? null;
@@ -85,11 +91,13 @@ export async function retryPendingRate(id: string) {
 }
 
 export async function deleteEntry(id: string) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   return db.delete(entries).where(eq(entries.id, id)).returning({ id: entries.id });
 }
 
 export async function restoreEntry(entry: typeof entries.$inferSelect) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   return (await db.insert(entries).values({ ...entry, createdAt: new Date(entry.createdAt), updatedAt: new Date() }).onConflictDoNothing().returning())[0];
 }

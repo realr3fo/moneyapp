@@ -3,17 +3,20 @@
 import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
 import { db } from '@/db';
+import { requireOwner } from '@/lib/auth/owner';
 import { entries, importBatches, importFigureChanges, monthlyFigures } from '@/db/schema';
 import type { MonthFigures } from '@/lib/money/month';
 import { previewImport } from './index';
 
 export async function listImports() {
+  await requireOwner();
   if (!db) return [];
   return db.select({ id: importBatches.id, filename: importBatches.filename, entryCount: importBatches.entryCount, importedAt: importBatches.importedAt })
     .from(importBatches).orderBy(desc(importBatches.importedAt));
 }
 
 export async function confirmImport(filename: string, matrix: string[][], years: Record<string, number>) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   if (typeof filename !== 'string' || !filename.trim() || filename.length > 255) throw new Error('Invalid filename');
   const preview = previewImport(matrix, years);
@@ -54,6 +57,7 @@ export async function confirmImport(filename: string, matrix: string[][], years:
 }
 
 export async function undoImport(id: string) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   await db.transaction(async (tx) => {
     await tx.execute(sql`lock table monthly_figures in share row exclusive mode`);

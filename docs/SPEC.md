@@ -1,6 +1,11 @@
 # moneyapp spec
 
-## 1. Entry (home screen = quick add)
+## 0. Public spending and owner access
+- Visitors see calendar-month SEK totals of settled expenses. Exclude income, pending FX, transactions, descriptions, private monthly figures, imports, and exports.
+- Owner sign-in unlocks quick add and the existing owner tools. The signed cookie expires after 30 days. Sign-out clears it.
+- Store a generated 24–128 character passphrase in the server-only `ACCESS_PIN` setting. With no valid setting, private access stays closed. Sign-in is limited to 10 attempts per minute per login bucket. Vercel requests use a bucket derived from the client IP, shared across app instances.
+
+## 1. Entry (owner home screen = quick add)
 - Fields: amount, currency (default SEK, remember last used), description (freeform), date (default today), and expense or income (default expense).
 - Must take under 5 seconds. Edit and delete entries, with an undo toast on delete.
 - Day view with separate spending and income totals, swipe between days.

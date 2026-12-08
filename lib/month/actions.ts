@@ -2,11 +2,13 @@
 
 import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
+import { requireOwner } from '@/lib/auth/owner';
 import { entries, importFigureChanges, monthlyFigures } from '@/db/schema';
 import { toCents } from '@/lib/money';
 import { defaultMonthFigures, getMonthPeriod, stockholmToday, summarizeMonth, type MonthFigures } from '@/lib/money/month';
 
 export async function readMonth(month: string, startDay = 1, today = stockholmToday()) {
+  await requireOwner();
   const { start, end } = getMonthPeriod(month, startDay);
   if (!db) throw new Error('DATABASE_URL is not configured');
   const [rows, [figures]] = await Promise.all([
@@ -19,6 +21,7 @@ export async function readMonth(month: string, startDay = 1, today = stockholmTo
 }
 
 export async function saveMonthFigures(month: string, values: MonthFigures) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   const { start } = getMonthPeriod(month);
   const numbers = { rent: values.rent, income: values.income, investments: values.investments, splitwise: values.splitwise };

@@ -41,3 +41,17 @@ Status: **Complete locally**. Source and Vercel runbook are ready. The original 
 - Vercel CLI device login completed and the local source links to realr3fos-projects/moneyapp via .vercel/project.json. No production data was uploaded.
 - Next: provision a free Neon Postgres database for the linked project, set the runtime connection and optional PIN, apply the three migrations with the direct production connection, run `npx --yes vercel@latest --prod`, and verify the resulting URL. Use README.md for exact commands. Keep credentials and PIN out of the repo.
 - Five-hour Codex window at deployment handoff: 5% remaining. The Marketplace CLI confirmed Neon Free is `free_v3`. Resume from outputs/moneyapp with `npx --yes vercel@latest integration add neon --billing-plan free_v3 -e production --meta region=fra1 --meta auth=false --no-env-pull`. Check the integration's production variable names without displaying credentials. A Vercel-generated temporary OIDC file was moved outside outputs.
+
+## Public monthly spending and owner access
+
+Implement the approved design in handover.md in order. The lead handles implementation and verification.
+
+- [x] Verify signed-session validation, including missing configuration, expiry and tampering.
+- [x] Protect each owner page and action independently. Add owner sign-in and sign-out, with a shared database-backed login throttle.
+- [x] Query only calendar-month aggregates of settled expenses for visitors. Match the private dashboard's per-entry SEK rounding.
+- [x] Verify the production build and exercise visitors and owners in 393 × 852 WebKit with synthetic data.
+- [ ] Verify the production secret, apply the additive migration, release and check the production alias.
+
+Local verification passed on synthetic PostgreSQL data with migration 0004, a production build, typecheck, lint, 22 unit tests, and HTTPS WebKit at 393 × 852. All 13 private actions rejected anonymous, invalid-cookie, and unconfigured sessions before accessing storage. WebKit checked aggregate rounding, private pages, login throttling across sessions with separate client networks, sign-in, sign-out, Back navigation, and a rejected write from a stale owner page.
+
+The existing owner entry, monthly figure, export, and CSV/XLSX import workflows passed on the same local build. Vercel authentication protected all five earlier ready production deployment URLs.

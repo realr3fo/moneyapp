@@ -2,11 +2,13 @@
 
 import { asc, between } from 'drizzle-orm';
 import { db } from '@/db';
+import { requireOwner } from '@/lib/auth/owner';
 import { entries, monthlyFigures } from '@/db/schema';
 import { stockholmToday } from '@/lib/money/month';
 import { buildExport, exportBounds } from './index';
 
 export async function readExport(start: string, end: string, startDay = 1) {
+  await requireOwner();
   if (!db) throw new Error('DATABASE_URL is not configured');
   const { first, last, periodStart, periodEnd } = exportBounds(start, end, startDay);
   return db.transaction(async (tx) => {

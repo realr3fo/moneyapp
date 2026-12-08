@@ -1,3 +1,4 @@
+import { requireOwner } from '@/lib/auth/owner';
 import Link from 'next/link';
 import { readMonth } from '@/lib/month/actions';
 import { monthForDate, shiftMonth, stockholmToday } from '@/lib/money/month';
@@ -8,6 +9,7 @@ export const dynamic = 'force-dynamic';
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export default async function MonthPage({ searchParams }: { searchParams: Promise<{ month?: string; startDay?: string }> }) {
+  await requireOwner();
   const params = await searchParams;
   const today = stockholmToday();
   const parsedStart = Number(params.startDay);

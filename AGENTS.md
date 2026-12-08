@@ -1,6 +1,6 @@
 # AGENTS.md — moneyapp
 
-Personal spending tracker replacing a Google Sheet. One user, public, no auth. Deployed on Vercel. Mainly used on an iPhone 15 (Safari).
+Personal spending tracker replacing a Google Sheet. One owner with a public monthly spending summary. Deployed on Vercel. Mainly used on an iPhone 15 (Safari).
 
 Product spec: `docs/SPEC.md` (read the relevant section before building a feature).
 Multi-step work: write and follow `PLANS.md` (task list, status, subagent/model assignment).
@@ -20,7 +20,7 @@ Keep dependencies minimal. Ask before adding one.
 - Every entry stores the original amount + currency AND the SEK amount + FX rate used.
 - Entries have freeform descriptions. No fixed categories.
 - All money math (monthly figures, FX conversion) lives in one shared module with unit tests. Do not duplicate formulas in components.
-- No auth. Optional `ACCESS_PIN` env var only.
+- Public pages may load settled monthly spending totals only. Check the owner session inside each private page and server action. Private access requires a configured `ACCESS_PIN`.
 - Mobile first: design for 393×852, touch targets at least 44px, inputs at least 16px, respect safe areas, no hover-only UI.
 - Never commit secrets. Use env vars.
 
