@@ -129,9 +129,14 @@ input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-siz
 .entry-kind .btn { width: 100%; }
 .outlook-card { margin-top: 10px; }
 .outlook-value { margin-top: 10px; color: var(--positive); font-family: 'DM Mono', ui-monospace, monospace; font-size: 24px; }
-.date-field { min-width: 0; flex: 1 1 0; }
+.date-field { min-width: 0; }
 .date-field input { min-width: 0; width: 100%; }
-.form-actions { align-items: end; }
+.form-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 10px;
+}
 .entry-actions { flex-wrap: wrap; justify-content: end; }
 
 @media (min-width: 700px) {
@@ -143,8 +148,6 @@ input[type='number'] { font-family: 'DM Mono', ui-monospace, monospace; font-siz
 
 @media (max-width: 420px) {
   .app-main { padding-right: 14px; padding-left: 14px; }
-  .form-actions { flex-wrap: wrap; }
-  .form-actions .btn-primary { flex: 1 1 150px !important; }
   .day-summary { gap: 6px; }
   .day-summary .amount { font-size: 18px; }
   .entry-actions .btn { padding-right: 9px; padding-left: 9px; }

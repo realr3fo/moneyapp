@@ -55,3 +55,10 @@ Implement the approved design in handover.md in order. The lead handles implemen
 Local verification passed on synthetic PostgreSQL data with migration 0004, a production build, typecheck, lint, 22 unit tests, and HTTPS WebKit at 393 × 852. All 13 private actions rejected anonymous, invalid-cookie, and unconfigured sessions before accessing storage. WebKit checked aggregate rounding, private pages, login throttling across sessions with separate client networks, sign-in, sign-out, Back navigation, and a rejected write from a stale owner page.
 
 The existing owner entry, monthly figure, export, and CSV/XLSX import workflows passed on the same local build. Vercel authentication protected all five earlier ready production deployment URLs.
+
+## iPhone Quick add date field
+
+- [x] Reproduce the narrowed date field in WebKit at 393 × 852.
+- [x] Give the date picker and submit button separate rows when the form is narrow.
+- [x] Verify expense, income and edit layouts in Swedish WebKit at 320, 393, 430 and 768 px.
+- [ ] Verify the production release.

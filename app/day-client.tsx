@@ -45,7 +45,15 @@ export function DayClient({ initialDate, initialEntries }: { initialDate: string
       <div className="row" style={{ alignItems: 'end' }}><label className="field" style={{ flex: 1 }}>Amount<input required inputMode="decimal" type="number" min="0" step="0.01" value={form.amount} onChange={(e) => update('amount', e.target.value)} placeholder="0.00" /></label><label className="field" style={{ width: 104 }}>Currency<select value={form.currency} onChange={(e) => { update('currency', e.target.value); localStorage.setItem('moneyapp-last-currency', e.target.value); }}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</select></label></div>
       <label className="field">Description<input required autoComplete="off" value={form.description} onChange={(e) => { const query = e.target.value; const request = ++suggestionRequest.current; update('description', query); if (!query.trim()) { setMatches([]); return; } void suggestions(query).then((found) => { if (request === suggestionRequest.current) setMatches(found); }).catch(() => undefined); }} placeholder="What was it?" />{matches.length > 0 && <span className="row" style={{ flexWrap: 'wrap' }}>{matches.map((match) => <button className="btn btn-secondary" type="button" key={match} onClick={() => { update('description', match); setMatches([]); }}>{match}</button>)}</span>}</label>
       <details><summary className="muted" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>Advanced rate</summary><label className="field" style={{ marginTop: 10 }}>Manual rate to SEK<input inputMode="decimal" type="number" min="0" step="0.000001" value={form.manualRate ?? ''} onChange={(e) => setForm((current) => ({ ...current, manualRate: e.target.value || null }))} placeholder="Optional override" /></label></details>
-      <div className="row form-actions"><label className="field date-field">Date<input required type="date" value={form.date} onChange={(e) => update('date', e.target.value)} /></label><button className="btn btn-primary" style={{ flex: 1 }} disabled={busy}>{editing ? 'Save changes' : form.kind === 'income' ? 'Add income' : 'Add expense'}</button></div>
+      <div className="form-actions">
+        <label className="field date-field">
+          Date
+          <input required type="date" value={form.date} onChange={(e) => update('date', e.target.value)} />
+        </label>
+        <button className="btn btn-primary" disabled={busy}>
+          {editing ? 'Save changes' : form.kind === 'income' ? 'Add income' : 'Add expense'}
+        </button>
+      </div>
       {editing && <button className="btn btn-ghost" type="button" onClick={() => { setEditing(undefined); setForm({ date, amount: '', currency: form.currency, description: '', kind: 'expense' }); }}>Cancel edit</button>}
       {error && <div className="negative" role="alert">{error}</div>}
     </form>
