@@ -69,3 +69,12 @@ The existing owner entry, monthly figure, export, and CSV/XLSX import workflows 
 - [x] Accept either decimal separator in Quick add and Monthly figures, and constrain the date control and entry preview to their containers.
 - [x] Verify saved amounts, rates, signed figures and the date layout in 393 × 852 WebKit with local PostgreSQL.
 - [ ] Verify the production release.
+
+## Monday–Sunday calendar alignment
+
+Owner: lead (current model).
+- [x] Align each selected period's dates to seven Monday–Sunday columns with weekday headings and leading out-of-period spacers.
+- [x] Preserve date links, today highlight, daily totals and custom start-day behavior.
+- [x] Run typecheck, lint and all 22 existing tests. Rendered component markup confirms alignment for December 2026, shifted December 2026, February 2026, leap-year February 2024 and August 2026.
+- [ ] Check the actual iPhone-sized layout and production build. Local WebKit and Chromium launches were blocked by sandbox restrictions, and Turbopack could not bind its internal port.
+- [ ] Release via the GitHub main branch and verify the Vercel deployment. No database migration or configuration changes needed.

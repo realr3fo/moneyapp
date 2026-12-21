@@ -10,6 +10,7 @@ import { monthForDate, stockholmToday, type MonthSummary } from '@/lib/money/mon
 const amount = (value: string) => formatSek(value);
 const signedClass = (value: string) => Number(value) < 0 ? 'negative' : 'positive';
 const formatDay = (date: string) => new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Stockholm' }).format(new Date(`${date}T12:00:00Z`));
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function MonthClient({ summary, month, startDay }: { summary: MonthSummary; month: string; startDay: number }) {
   const router = useRouter();
@@ -33,6 +34,7 @@ export function MonthClient({ summary, month, startDay }: { summary: MonthSummar
   const projectionPoints = summary.days.flatMap((day, index) => day.projected === null
     ? [] : [plot(day.projected, index)]).join(' ');
   const today = stockholmToday();
+  const firstWeekday = (new Date(`${summary.start}T00:00:00Z`).getUTCDay() + 6) % 7;
   const cap = summary.safePerDay;
   const hasOutlook = summary.daysRemaining > 0 && Number(summary.totalIncome) > 0;
   const hrefForStart = (next: number) => {
@@ -94,6 +96,10 @@ export function MonthClient({ summary, month, startDay }: { summary: MonthSummar
       </svg>
     </div>
     <div className="row-between" style={{ marginTop: 24 }}><h2 className="section-heading" style={{ margin: 0 }}>Calendar</h2><label className="row muted" style={{ fontSize: 13 }}>Starts day <input aria-label="Month starts on day" type="number" min="1" max="31" value={periodStart} onChange={(event) => setStart(Number(event.target.value))} style={{ width: 68, minHeight: 44, border: '1px solid var(--ink-line)', borderRadius: 8, background: 'var(--ink-raised)', color: '#fff', padding: 8 }} /></label></div>
-    <div className="calendar-grid" style={{ marginTop: 10 }}>{summary.days.map((day) => <Link key={day.date} href={`/?date=${day.date}`} aria-label={`${formatDay(day.date)}: ${amount(day.total)}`} className={`calendar-day${day.date === today ? ' today' : ''}`}><span>{Number(day.date.slice(-2))}</span><strong>{Number(day.total) ? formatAmount(day.total) : '—'}</strong></Link>)}</div>
+    <div className="calendar-grid" style={{ marginTop: 10 }}>
+      {weekdays.map((weekday) => <span key={weekday} className="calendar-weekday">{weekday}</span>)}
+      {Array.from({ length: firstWeekday }, (_, index) => <span key={`empty-${index}`} aria-hidden="true" />)}
+      {summary.days.map((day) => <Link key={day.date} href={`/?date=${day.date}`} aria-label={`${formatDay(day.date)}: ${amount(day.total)}`} className={`calendar-day${day.date === today ? ' today' : ''}`}><span>{Number(day.date.slice(-2))}</span><strong>{Number(day.total) ? formatAmount(day.total) : '—'}</strong></Link>)}
+    </div>
   </>;
 }

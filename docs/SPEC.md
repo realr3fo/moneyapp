@@ -27,7 +27,7 @@ Per month show: daily spending total, spending per day, rent, investments, incom
 - spending per day = total / days elapsed (current month) or / days in month (past months).
 - **Income − spent = monthly income + income entries − spending − investments − rent + Splitwise.** Show the calculation in the dashboard.
 - Daily outlook divides the remaining balance by remaining days in the selected spending period, including today. Round down to cents, with a minimum of 0 kr and a maximum of 400 kr/day. Show the month-end balance at that pace. Completed periods have no days left to budget.
-- Month navigation and a calendar-style grid of days 1–31 with each day's total. Tap a day to open it. Highlight today.
+- Month navigation and a Monday–Sunday calendar grid aligned to actual weekdays, with each selected period day's total. Tap a day to open it. Highlight today.
 - Optional setting: "month starts on day N" (pay is around the 25th). Default calendar month.
 - Light charts only: daily bar chart, running total vs simple month-end projection.
 
